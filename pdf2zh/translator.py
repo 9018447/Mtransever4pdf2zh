@@ -29,7 +29,6 @@ from tenacity import retry, retry_if_exception_type
 from tenacity import stop_after_attempt
 from tenacity import wait_exponential
 
-
 logger = logging.getLogger(__name__)
 
 
@@ -1076,3 +1075,98 @@ class QwenMtTranslator(OpenAITranslator):
             extra_body={"translation_options": translation_options},
         )
         return response.choices[0].message.content.strip()
+
+
+class MTransServerTranslator(BaseTranslator):
+    """
+    MTransServer 翻译服务
+    兼容 Google Cloud Translation API v2 格式
+    参考: https://github.com/xxnuo/MTranServer
+    """
+
+    name = "mtransserver"
+    envs = {
+        "MTRANSSERVER_ENDPOINT": "http://localhost:8989",
+        "MTRANSSERVER_API_KEY": None,  # 可选的 API 密钥
+    }
+    lang_map = {"zh": "zh-CN"}
+
+    def __init__(
+        self, lang_in, lang_out, model, envs=None, ignore_cache=False, **kwargs
+    ):
+        self.set_envs(envs)
+        super().__init__(lang_in, lang_out, model, ignore_cache)
+
+        # 构建 endpoint
+        base_endpoint = self.envs["MTRANSSERVER_ENDPOINT"].rstrip("/")
+        self.endpoint = f"{base_endpoint}/google/language/translate/v2"
+
+        # 初始化 HTTP 会话
+        self.session = requests.Session()
+        self.headers = {"Content-Type": "application/json"}
+
+        # 可选的 API key
+        self.api_key = self.envs.get("MTRANSSERVER_API_KEY")
+        if self.api_key:
+            self.headers["Authorization"] = f"Bearer {self.api_key}"
+
+    def do_translate(self, text):
+        """
+        执行翻译操作
+
+        Args:
+            text: 要翻译的文本
+
+        Returns:
+            str: 翻译后的文本
+        """
+        # 构建请求体（Google Cloud Translation API v2 格式）
+        payload = {
+            "q": text,
+            "source": self.lang_in,
+            "target": self.lang_out,
+            "format": "text",
+        }
+
+        try:
+            # 发送 POST 请求
+            response = self.session.post(
+                self.endpoint,
+                json=payload,
+                headers=self.headers,
+                timeout=30,
+            )
+
+            # 检查 HTTP 状态码
+            response.raise_for_status()
+
+            # 解析响应
+            response_data = response.json()
+
+            # 提取翻译结果：data.translations[0].translatedText
+            translations = response_data.get("data", {}).get("translations", [])
+
+            if not translations:
+                raise ValueError("响应中没有翻译结果")
+
+            translated_text = translations[0].get("translatedText")
+
+            if not translated_text:
+                raise ValueError("翻译结果为空")
+
+            return translated_text
+
+        except requests.Timeout:
+            logger.error(f"MTransServer 请求超时: {self.endpoint}")
+            raise
+        except requests.ConnectionError:
+            logger.error(f"MTransServer 连接失败: {self.endpoint}")
+            raise
+        except requests.HTTPError as e:
+            logger.error(
+                f"MTransServer HTTP 错误: {e.response.status_code} - {e.response.text}"
+            )
+            raise
+        except Exception as e:
+            logger.error(f"MTransServer 翻译失败: {e}")
+            raise

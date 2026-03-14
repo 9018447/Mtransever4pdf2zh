@@ -67,8 +67,10 @@ Scientific PDF document translation preserving layouts.
   > [!NOTE]
   >
   > 2.0 Moved to a new repository under the organization: [PDFMathTranslate/PDFMathTranslate-next](https://github.com/PDFMathTranslate/PDFMathTranslate-next)
-  > 
+  >
   > Version 2.0 official release has been published.
+
+- [Mar. 14, 2025] Added support for [MTranServer](https://github.com/xxnuo/MTranServer) as a translation service option, enabling local deployment and multi-engine support.
 
 - [Mar. 3, 2025] Experimental support for the new backend [BabelDOC](https://github.com/funstory-ai/BabelDOC) WebUI added as an experimental option (by [@awwaawwa](https://github.com/awwaawwa))
 - [Feb. 22 2025] Better release CI and well-packaged windows-amd64 exe (by [@awwaawwa](https://github.com/awwaawwa))
@@ -275,6 +277,7 @@ In the following table, we list all advanced options for reference:
 | `--config`            | [configuration file](https://github.com/Byaidu/PDFMathTranslate/blob/main/docs/ADVANCED.md#cofig)             | `pdf2zh --config /path/to/config/config.json`  |
 | `--serverport`        | [custom gradio server port]                                                                                   | `pdf2zh --serverport 7860`                     |
 | `--babeldoc`          | Use Experimental backend [BabelDOC](https://funstory-ai.github.io/BabelDOC/) to translate                     | `pdf2zh --babeldoc` -s openai example.pdf      |
+| `-s mtranserver`      | Use [MTranServer](https://github.com/xxnuo/MTranServer) as translation service                                 | `pdf2zh example.pdf -s mtranserver`            |
 | `--mcp`               | Enable MCP STDIO mode                                                                                         | `pdf2zh --mcp`                                 |
 | `--sse`               | Enable MCP SSE mode                                                                                           | `pdf2zh --mcp --sse`                           |
 
